@@ -1,0 +1,15 @@
+{
+  "name": "algoboard",
+  "private": true,
+  "version": "0.1.0",
+  "description": "給程式設計老師的螢幕標註白板：一鍵凍結畫面、畫演算法、記錄步驟",
+  "license": "MIT",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "icons": "node scripts/make-icons.mjs && tauri icon build/icon.png && node scripts/make-icons.mjs --tray"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

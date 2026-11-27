@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AlgoBoard</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 22px 24px 16px;
+    font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    background: #f7f6f2; color: #1f2328; user-select: none; -webkit-user-select: none;
+  }
+  h1 { font-size: 22px; margin: 0; letter-spacing: .01em; }
+  .sub { color: #57606a; font-size: 13px; margin: 4px 0 18px; }
+  .big {
+    display: flex; align-items: center; width: 100%; gap: 12px;
+    padding: 13px 14px; margin-bottom: 8px; border-radius: 12px; cursor: pointer;
+    border: 1px solid rgba(0,0,0,.1); background: #fff; color: inherit; font: inherit; text-align: left;
+  }
+  .big:hover { border-color: #1f2328; }
+  .big .ic { font-size: 20px; width: 26px; text-align: center; }
+  .big .t { flex: 1; }
+  .big .t b { display: block; font-size: 15px; }
+  .big .t span { font-size: 12px; color: #57606a; }
+  kbd {
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 11.5px;
+    background: #f0f1f3; border: 1px solid rgba(0,0,0,.12); border-bottom-width: 2px;
+    border-radius: 5px; padding: 2px 6px; white-space: nowrap;
+  }
+  kbd.bad { color: #b3261e; border-color: #e5a3a0; background: #fdecea; }
+  .link { background: none; border: 0; color: #0969da; cursor: pointer; font: inherit; font-size: 13.5px; padding: 4px 0; }
+  .note {
+    margin-top: 14px; padding: 10px 12px; border-radius: 10px; font-size: 12.5px; line-height: 1.55;
+    background: #fff8e1; border: 1px solid #f3d27a; color: #5c4400;
+  }
+  .warn { background: #fdecea; border-color: #e5a3a0; color: #7a1c16; }
+  .row { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; font-size: 13px; }
+  label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  footer { margin-top: 12px; font-size: 11.5px; color: #8b949e; line-height: 1.5; }
+</style>
+</head>
+<body>
+  <h1>AlgoBoard</h1>
+  <div class="sub">程式課的螢幕白板：凍結畫面、畫演算法、記錄步驟</div>
+
+  <button class="big" data-a="capture">
+    <span class="ic">◧</span>
+    <span class="t"><b>擷取當下畫面</b><span>凍結螢幕，直接在上面畫</span></span>
+    <kbd data-k="capture"></kbd>
+  </button>
+  <button class="big" data-a="record">
+    <span class="ic">●</span>
+    <span class="t"><b>開始步驟紀錄</b><span>每一步存成一頁，之後可以一頁頁播放</span></span>
+    <kbd data-k="record"></kbd>
+  </button>
+  <button class="big" data-a="blank">
+    <span class="ic">▦</span>
+    <span class="t"><b>空白白板</b><span>方格紙、白板、黑板，背景按 B 切換</span></span>
+    <kbd data-k="blank"></kbd>
+  </button>
+  <button class="link" data-a="open">開啟專案檔（.algoboard）…</button>
+
+  <div class="note warn" id="scWarn" hidden></div>
+  <div class="note">
+    <b>用 Google Meet 上課時</b>，分享畫面請選「整個螢幕」。只分享視窗或分頁的話，線上的學生看不到標註。
+  </div>
+
+  <div class="row">
+    <label><input type="checkbox" id="autostart"> 開機時自動啟動（在背景待命）</label>
+  </div>
+
+  <footer>
+    關掉這個視窗後，AlgoBoard 會留在<span id="where">選單列</span>待命：按快速鍵，或點那個小圖示（左鍵、右鍵都可以）開啟選單。之後啟動不會再出現這個視窗，要看說明可以從選單點「使用說明與設定…」。<br>
+    <span id="ver"></span>
+  </footer>
+
+<script>
+(() => {
+  const T = window.__TAURI__, invoke = T.core.invoke;
+  const isMac = /Mac/i.test(navigator.platform || navigator.userAgent);
+  const fmt = (acc) => isMac
+    ? acc.replace('CommandOrControl', '⌘').replace('Shift', '⇧').replace(/\+/g, ' ')
+    : acc.replace('CommandOrControl', 'Ctrl');
+  document.getElementById('where').textContent = isMac ? '選單列' : '右下角的系統匣';
+
+  document.querySelectorAll('[data-a]').forEach((b) =>
+    b.addEventListener('click', () => invoke('home_action', { action: b.dataset.a })));
+
+  invoke('home_info').then((info) => {
+    const bad = [];
+    for (const s of info.shortcuts) {
+      const el = document.querySelector(`kbd[data-k="${s.id}"]`);
+      if (!el) continue;
+      el.textContent = fmt(s.accel);
+      if (!s.ok) { el.classList.add('bad'); bad.push(fmt(s.accel)); }
+    }
+    if (bad.length) {
+      const w = document.getElementById('scWarn');
+      w.hidden = false;
+      w.textContent = `快速鍵 ${bad.join('、')} 已經被其他程式占用，暫時只能用上面的按鈕或${isMac ? '選單列' : '系統匣'}圖示開啟。`;
+    }
+    const cb = document.getElementById('autostart');
+    cb.checked = info.autostart;
+    cb.addEventListener('change', () => invoke('set_autostart', { enabled: cb.checked }).catch(() => { cb.checked = !cb.checked; }));
+    document.getElementById('ver').textContent = 'v' + info.version;
+  });
+})();
+</script>
+</body>
+</html>

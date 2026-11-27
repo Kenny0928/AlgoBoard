@@ -1,0 +1,117 @@
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  overflow: hidden; background: #000;
+  font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+  user-select: none; -webkit-user-select: none;
+}
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#live { cursor: crosshair; touch-action: none; }
+#live.c-select { cursor: default; }
+#live.c-move { cursor: move; }
+#live.c-text { cursor: text; }
+#live.c-eraser { cursor: cell; }
+#live.c-laser { cursor: none; }
+
+/* ---------- 工具列 ---------- */
+#toolbar {
+  position: fixed; left: 12px; top: 12px; z-index: 10;
+  width: 156px; padding: 6px;
+  background: rgba(252, 252, 250, 0.97);
+  border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 12px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+  color: #1f2328;
+}
+#toolbar.collapsed > :not(.tb-handle) { display: none; }
+#toolbar.hidden { display: none; }
+.tb-handle {
+  display: flex; align-items: center; gap: 6px;
+  padding: 2px 4px 6px; cursor: grab; font-size: 12px; font-weight: 600;
+}
+.tb-handle:active { cursor: grabbing; }
+.grip { color: #8b949e; }
+.brand { flex: 1; letter-spacing: .02em; }
+.rec-dot {
+  color: #fff; background: #d32f2f; border-radius: 4px; padding: 0 4px;
+  font-size: 10px; animation: blink 1.4s infinite;
+}
+@keyframes blink { 50% { opacity: .45; } }
+.tb-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2px; }
+.tb-grid button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 40px; padding: 0; border: 0; border-radius: 8px;
+  background: transparent; color: inherit; cursor: pointer; font-family: inherit;
+}
+.tb-grid button:hover { background: rgba(0, 0, 0, 0.06); }
+.tb-grid button.active { background: #1f2328; color: #fff; }
+.tb-grid button.on { background: #d32f2f; color: #fff; }
+.tb-grid .ic { font-size: 16px; line-height: 1; height: 18px; }
+.tb-grid .lb { font-size: 10px; margin-top: 2px; opacity: .85; white-space: nowrap; }
+.tb-sep { height: 1px; background: rgba(0, 0, 0, 0.1); margin: 6px 2px; }
+.tb-colors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; padding: 2px 6px; }
+.tb-colors button {
+  width: 24px; height: 24px; border-radius: 50%; cursor: pointer; justify-self: center;
+  border: 2px solid rgba(0, 0, 0, 0.15);
+}
+.tb-colors button.active { outline: 2px solid #1f2328; outline-offset: 2px; }
+.tb-widths { display: flex; justify-content: space-around; padding: 6px 2px 0; }
+.tb-widths button {
+  width: 34px; height: 26px; border: 0; border-radius: 6px; background: transparent;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.tb-widths button span { display: block; width: 18px; background: #1f2328; border-radius: 4px; }
+.tb-widths button.active { background: rgba(0, 0, 0, 0.1); }
+
+/* ---------- 步驟列 ---------- */
+#stepbar {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 10;
+  display: flex; align-items: center; gap: 4px; padding: 6px 8px;
+  background: rgba(31, 35, 40, 0.94); color: #fff; border-radius: 12px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); font-size: 13px; white-space: nowrap;
+}
+#stepbar[hidden] { display: none; }
+#stepbar button {
+  border: 0; background: rgba(255, 255, 255, 0.1); color: #fff;
+  padding: 6px 10px; border-radius: 8px; cursor: pointer; font: inherit;
+}
+#stepbar button:hover { background: rgba(255, 255, 255, 0.2); }
+#stepbar button.danger { background: #d32f2f; }
+#stepbar.not-rec .rec-only { display: none; }
+#stepLabel { min-width: 92px; text-align: center; font-variant-numeric: tabular-nums; }
+.sb-sep { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.2); margin: 0 4px; }
+
+/* ---------- 文字輸入 ---------- */
+#editor {
+  position: fixed; z-index: 20; min-width: 140px; min-height: 1.4em;
+  padding: 2px 4px; margin: 0; resize: none; overflow: hidden;
+  background: rgba(255, 255, 255, 0.85); border: 1.5px dashed #1e88e5; border-radius: 4px;
+  outline: none; font-weight: 600; line-height: 1.25; white-space: pre;
+  user-select: text; -webkit-user-select: text;
+}
+#editor::placeholder { color: #8b949e; font-weight: 400; }
+
+/* ---------- 提示與對話框 ---------- */
+#toast {
+  position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 30;
+  background: rgba(31, 35, 40, 0.92); color: #fff; padding: 8px 14px; border-radius: 10px;
+  font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 80vw;
+}
+#toast.show { opacity: 1; }
+#modal {
+  position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.35);
+  display: flex; align-items: center; justify-content: center;
+}
+#modal[hidden] { display: none; }
+.modal-card {
+  background: #fff; border-radius: 14px; padding: 20px 22px 16px; min-width: 340px; max-width: 480px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35); color: #1f2328;
+}
+.modal-title { font-size: 16px; font-weight: 700; }
+.modal-detail { font-size: 13.5px; color: #57606a; margin-top: 6px; line-height: 1.5; }
+.modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+.modal-btns button {
+  border: 1px solid rgba(0, 0, 0, 0.15); background: #f6f8fa; color: #1f2328;
+  padding: 7px 14px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13.5px;
+}
+.modal-btns button.primary { background: #1f2328; color: #fff; border-color: #1f2328; }
+.modal-btns button:focus-visible { outline: 2px solid #1e88e5; outline-offset: 2px; }

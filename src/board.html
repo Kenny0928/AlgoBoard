@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AlgoBoard</title>
+<link rel="stylesheet" href="board.css">
+</head>
+<body>
+  <!-- 三層畫布：背景（截圖）／已完成的筆畫／即時層（正在畫、雷射筆、選取框） -->
+  <canvas id="bg"></canvas>
+  <canvas id="ink"></canvas>
+  <canvas id="live"></canvas>
+
+  <textarea id="editor" spellcheck="false" hidden></textarea>
+
+  <div id="toolbar">
+    <div class="tb-handle" id="tbHandle" title="拖曳移動工具列（Tab 隱藏／顯示）">
+      <span class="grip">⠿</span><span class="brand">AlgoBoard</span>
+      <span class="rec-dot" id="recDot" hidden>REC</span>
+    </div>
+    <div class="tb-grid" id="tools"></div>
+    <div class="tb-sep"></div>
+    <div class="tb-colors" id="colors"></div>
+    <div class="tb-widths" id="widths"></div>
+    <div class="tb-sep"></div>
+    <div class="tb-grid" id="actions"></div>
+  </div>
+
+  <div id="stepbar" hidden>
+    <button data-act="prev" title="上一步 (←)">◀</button>
+    <span id="stepLabel">步驟 1 / 1</span>
+    <button data-act="next" title="下一步 (→)">▶</button>
+    <span class="sb-sep rec-only"></span>
+    <button class="rec-only" data-act="dupStep" title="複製目前畫面成為下一步 (Enter)">＋ 下一步（沿用畫面）</button>
+    <button class="rec-only" data-act="capStep" id="capStepBtn">重新擷取螢幕</button>
+    <button data-act="delStep" title="刪除這一步">刪除此步</button>
+    <button class="rec-only danger" data-act="endRec">■ 結束紀錄</button>
+  </div>
+
+  <div id="toast"></div>
+
+  <div id="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-detail" id="modalDetail"></div>
+      <div class="modal-btns" id="modalBtns"></div>
+    </div>
+  </div>
+
+  <script src="board.js"></script>
+</body>
+</html>

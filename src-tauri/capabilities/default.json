@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "AlgoBoard 視窗可以使用的功能",
+  "windows": ["overlay", "home"],
+  "permissions": ["core:default", "dialog:default"]
+}

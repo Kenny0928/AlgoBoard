@@ -1,0 +1,68 @@
+name: Release
+
+# 推一個 v 開頭的 tag（例如 v0.1.0）就會自動打包 Windows / macOS，
+# 並建立一個「草稿」Release，確認沒問題後到 GitHub 按 Publish。
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            args: --target aarch64-apple-darwin
+          - platform: macos-latest
+            args: --target x86_64-apple-darwin
+          - platform: windows-latest
+            args: ''
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ startsWith(matrix.platform, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - run: npm ci
+
+      # 用固定的自簽憑證簽章，使用者更新後不必重新授權「螢幕錄製」
+      # （沒設定 Secrets 時會自動改用臨時簽章）
+      - name: 載入 macOS 簽章憑證
+        if: startsWith(matrix.platform, 'macos')
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: bash scripts/signing.sh ci
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: AlgoBoard v__VERSION__
+          releaseBody: |
+            ## 下載
+            - **Windows**：`AlgoBoard_x.x.x_x64-setup.exe`
+            - **Mac（M1/M2/M3/M4）**：`AlgoBoard_x.x.x_aarch64.dmg`
+            - **Mac（Intel）**：`AlgoBoard_x.x.x_x64.dmg`
+
+            第一次開啟的說明請看 README 的「安裝」段落。
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
